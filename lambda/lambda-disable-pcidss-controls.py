@@ -1,80 +1,73 @@
-import boto3
-from botocore.config import Config
+"""Lambda function to disable global-resource PCI DSS controls.
+
+Disables IAM and Config controls that check global resources in non-home regions
+to avoid duplicate findings.
+
+Updated to PCI DSS v4.0.1.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from botocore.exceptions import ClientError
 
-config=Config(
-    retries={
-        'max_attempts':10,
-        'mode':'adaptive'
-    }
-)
+from shared_utils import BOTO_CONFIG, assume_role, disable_standards_controls
 
-def lambda_handler(event, context):
-    region=event['Region']
-    account_id=event['AccountId']
-    ct_home_region=event['ControlTowerHomeRegion']
-    role_to_assume=event['RoleToAssume']
-    pcidss_enabled=event['PCIDSSEnabled']
-    member_session=assume_role(account_id, role_to_assume)
-    member_client=member_session.client('securityhub', region_name=region, config=config)
-    if pcidss_enabled == 'Yes':
-        if region != ct_home_region:
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.1',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.1 - IAM root user access key should not exist' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.2',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.2 - IAM users should not have IAM policies attached' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.3',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.3 - IAM policies should not allow full '*' administrative privileges' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.4',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.4 - Hardware MFA should be enabled for the root user' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.5',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.5 - Virtual MFA should be enabled for the root user' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.IAM.6',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.IAM.6 - MFA should be enabled for all IAM users' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/pci-dss/v/3.2.1/PCI.Config.1',
-                ControlStatus='DISABLED',
-                DisabledReason=f'Disabled recording of global resources in all regions other than {ct_home_region}. This rule requires recording of global resources in order to pass.'
-            )
-            print(f"Disabled Payment Card Industry Data Security Standard Control: 'PCI.Config.1 - AWS Config should be enabled' in Region {region}.")                                                                        
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+STANDARD_PREFIX = 'pci-dss/v/4.0.1'
+STANDARD_NAME = 'PCI DSS'
+
+# Controls for global resources — disabled in non-home regions
+GLOBAL_RESOURCE_CONTROLS: list[dict[str, str]] = [
+    {'id': 'PCI.IAM.1', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': 'PCI.IAM.2', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': 'PCI.IAM.3', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': 'PCI.IAM.4', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': 'PCI.IAM.5', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': 'PCI.IAM.6', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {
+        'id': 'PCI.Config.1',
+        'reason': 'Global resource recording disabled in non-home regions per {home_region} policy.',
+    },
+]
+
+
+def lambda_handler(event: dict[str, Any], context: Any) -> None:
+    """Disable global-resource PCI DSS controls in non-home regions."""
+    region: str = event['Region']
+    account_id: str = event['AccountId']
+    ct_home_region: str = event['ControlTowerHomeRegion']
+    role_to_assume: str = event['RoleToAssume']
+    pcidss_enabled: str = event['PCIDSSEnabled']
+
+    if pcidss_enabled != 'Yes':
+        logger.info(
+            "PCI DSS is not enabled in Account ID: %s in Region %s.",
+            account_id, region,
+        )
+        return
+
+    member_session = assume_role(account_id, role_to_assume)
+    member_client = member_session.client('securityhub', region_name=region, config=BOTO_CONFIG)
+
+    if region != ct_home_region:
+        controls = [
+            {'id': c['id'], 'reason': c['reason'].format(home_region=ct_home_region)}
+            for c in GLOBAL_RESOURCE_CONTROLS
+        ]
+        disable_standards_controls(
+            client=member_client,
+            region=region,
+            account_id=account_id,
+            standard_prefix=STANDARD_PREFIX,
+            controls=controls,
+            standard_name=STANDARD_NAME,
+        )
     else:
-        print(f"Payment Card Industry Data Security Standard is not enabled in Account ID: {account_id} in Region {region}")
-
-def assume_role(aws_account_id, role_to_assume):
-
-    sts_client=boto3.client('sts')
-    response=sts_client.assume_role(
-        RoleArn=f'arn:aws:iam::{aws_account_id}:role/{role_to_assume}',
-        RoleSessionName='EnableSecurityHub'
-    )
-    sts_session=boto3.Session(
-        aws_access_key_id=response['Credentials']['AccessKeyId'],
-        aws_secret_access_key=response['Credentials']['SecretAccessKey'],
-        aws_session_token=response['Credentials']['SessionToken']
-    )
-    print(f"Assumed session for Account ID: {aws_account_id}.")
-    return sts_session
+        logger.info(
+            "Region %s is the home region — no global-resource controls to disable for Account ID: %s.",
+            region, account_id,
+        )
