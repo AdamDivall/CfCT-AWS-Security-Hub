@@ -1,237 +1,130 @@
-import boto3
-from botocore.config import Config
+"""Lambda function to disable global-resource CIS AWS Foundations Benchmark controls.
+
+Disables IAM, Config, and CloudWatch alarm controls in non-home regions and
+disables monitoring controls that overlap with GuardDuty in all regions.
+
+Updated to CIS AWS Foundations Benchmark v1.4.0.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from botocore.exceptions import ClientError
 
-config=Config(
-    retries={
-        'max_attempts':10,
-        'mode':'adaptive'
-    }
-)
+from shared_utils import BOTO_CONFIG, assume_role, disable_standards_controls
 
-def lambda_handler(event, context):
-    log_archive_account_id=event['LogArchiveAccountId']
-    region=event['Region']
-    account_id=event['AccountId']
-    ct_home_region=event['ControlTowerHomeRegion']
-    role_to_assume=event['RoleToAssume']
-    cis_foundations_enabled=event['CISFoundationEnabled']
-    member_session=assume_role(account_id, role_to_assume)
-    member_client=member_session.client('securityhub', region_name=region, config=config)
-    if cis_foundations_enabled == 'Yes':
-        if region != ct_home_region:
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.2',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.2 - Ensure multi-factor authentication (MFA) is enabled for all IAM users that have a console password' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.3',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.3 - Ensure credentials unused for 90 days or greater are disabled' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.4',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.4 - Ensure access keys are rotated every 90 days or less' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.5',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.5 - Ensure IAM password policy requires at least one uppercase letter' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.6',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.6 - Ensure IAM password policy requires at least one lowercase letter' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.7',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.7 - Ensure IAM password policy requires at least one symbol' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.8',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.8 - Ensure IAM password policy requires at least one number' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.9',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.9 - Ensure IAM password policy requires a minimum length of 14 or greater' in Region {region}.")                        
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.10',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.10 - Ensure IAM password policy prevents password reuse' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.11',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.11 - Ensure IAM password policy expires passwords within 90 days or less' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.12',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.12 - Ensure no root account access key exists' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.13',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.13 - Ensure MFA is enabled for the 'root' account' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.14',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.14 - Ensure hardware MFA is enabled for the 'root' account' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.16',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.16 - Ensure IAM policies are attached only to groups or roles' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.20',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.20 - Ensure a support role has been created to manage incidents with AWS Support' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.22',
-                ControlStatus='DISABLED',
-                DisabledReason=f'This check is for a global resource and already enabled in {ct_home_region}. Enabling this global resource in multiple regions is repetitive and not required.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '1.22 - Ensure IAM policies that allow full '*:*' administrative privileges are not created' in Region {region}.")
-            member_client.update_standards_control(
-                StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/2.5',
-                ControlStatus='DISABLED',
-                DisabledReason=f'Disabled recording of global resources in all regions other than {ct_home_region}. This rule requires recording of global resources in order to pass.'
-            )
-            print(f"Disabled CIS AWS Foundations Benchmark Control: '2.5 - Ensure AWS Config is enabled' in Region {region}.")
-            if account_id == log_archive_account_id:
-                member_client.update_standards_control(
-                    StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/2.7',
-                    ControlStatus='DISABLED',
-                    DisabledReason=f'Disabled recording of global resources in all regions other than {ct_home_region}. This rule requires recording of global resources in order to pass.'
-                )
-                print(f"Disabled CIS AWS Foundations Benchmark Control: '2.7 - Ensure CloudTrail logs are encrypted at rest using AWS KMS keys' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/1.1',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+STANDARD_PREFIX = 'cis-aws-foundations-benchmark/v/1.4.0'
+STANDARD_NAME = 'CIS AWS Foundations Benchmark'
+
+# Controls for global resources — disabled in non-home regions
+GLOBAL_RESOURCE_CONTROLS: list[dict[str, str]] = [
+    {'id': '1.4', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.5', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.6', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.7', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.8', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.9', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.10', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.11', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.12', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.13', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.14', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.16', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.17', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {'id': '1.19', 'reason': 'Global resource — already evaluated in {home_region}.'},
+    {
+        'id': '3.5',
+        'reason': 'Global resource recording disabled in non-home regions per {home_region} policy.',
+    },
+]
+
+# Log archive specific controls — disabled in non-home regions for the log archive account
+LOG_ARCHIVE_CONTROLS: list[dict[str, str]] = [
+    {
+        'id': '3.7',
+        'reason': 'Global resource recording disabled in non-home regions per {home_region} policy.',
+    },
+]
+
+# Controls replaced by GuardDuty — disabled in all regions
+GUARDDUTY_REPLACEMENT_CONTROLS: list[dict[str, str]] = [
+    {'id': '1.1', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.1', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.2', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.3', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.4', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.5', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.6', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.7', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.8', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.9', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.10', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.11', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.12', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.13', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+    {'id': '4.14', 'reason': 'Amazon GuardDuty is used for anomaly detection instead of CloudWatch alarms.'},
+]
+
+
+def lambda_handler(event: dict[str, Any], context: Any) -> None:
+    """Disable CIS controls that are redundant in non-home regions or replaced by GuardDuty."""
+    log_archive_account_id: str = event['LogArchiveAccountId']
+    region: str = event['Region']
+    account_id: str = event['AccountId']
+    ct_home_region: str = event['ControlTowerHomeRegion']
+    role_to_assume: str = event['RoleToAssume']
+    cis_foundations_enabled: str = event['CISFoundationEnabled']
+
+    if cis_foundations_enabled != 'Yes':
+        logger.info(
+            "CIS AWS Foundations Benchmark is not enabled in Account ID: %s in Region %s.",
+            account_id, region,
         )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '1.1 - Avoid the use of the 'root' account' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.1',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
+        return
+
+    member_session = assume_role(account_id, role_to_assume)
+    member_client = member_session.client('securityhub', region_name=region, config=BOTO_CONFIG)
+
+    # Disable global-resource controls in non-home regions
+    if region != ct_home_region:
+        controls = [
+            {'id': c['id'], 'reason': c['reason'].format(home_region=ct_home_region)}
+            for c in GLOBAL_RESOURCE_CONTROLS
+        ]
+        disable_standards_controls(
+            client=member_client,
+            region=region,
+            account_id=account_id,
+            standard_prefix=STANDARD_PREFIX,
+            controls=controls,
+            standard_name=STANDARD_NAME,
         )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.1 - Ensure a log metric filter and alarm exist for unauthorized API calls' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.2',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.2 - Ensure a log metric filter and alarm exist for AWS Management Console sign-in without MFA' in Region {region}.")    
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.3',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.3 - Ensure a log metric filter and alarm exist for usage of 'root' account' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.4',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.4 - Ensure a log metric filter and alarm exist for IAM policy changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.5',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.5 - Ensure a log metric filter and alarm exist for CloudTrail configuration changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.6',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.6 - Ensure a log metric filter and alarm exist for AWS Management Console authentication failures' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.7',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.7 - Ensure a log metric filter and alarm exist for disabling or scheduled deletion of customer managed keys' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.8',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.8 - Ensure a log metric filter and alarm exist for S3 bucket policy changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.9',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.9 - Ensure a log metric filter and alarm exist for AWS Config configuration changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.10',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.10 - Ensure a log metric filter and alarm exist for security group changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.11',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.11 - Ensure a log metric filter and alarm exist for changes to Network Access Control Lists (NACL)' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.12',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.12 - Ensure a log metric filter and alarm exist for changes to network gateways' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.13',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.13 - Ensure a log metric filter and alarm exist for route table changes' in Region {region}.")
-        member_client.update_standards_control(
-            StandardsControlArn=f'arn:aws:securityhub:{region}:{account_id}:control/cis-aws-foundations-benchmark/v/1.2.0/3.14',
-            ControlStatus='DISABLED',
-            DisabledReason=f'Amazon GuardDuty is being used for anomaly detection instead of CloudWatch alarms, which can be noisy.'
-        )
-        print(f"Disabled CIS AWS Foundations Benchmark Control: '3.14 - Ensure a log metric filter and alarm exist for VPC changes' in Region {region}.")
-    else:
-        print(f"CIS AWS Foundations Benchmark Control is not enabled in Account ID: {account_id} in Region {region}")
-        
-def assume_role(aws_account_id, role_to_assume):
-    sts_client=boto3.client('sts')
-    response=sts_client.assume_role(
-        RoleArn=f'arn:aws:iam::{aws_account_id}:role/{role_to_assume}',
-        RoleSessionName='EnableSecurityHub'
+
+        # Additional controls for the log archive account
+        if account_id == log_archive_account_id:
+            log_controls = [
+                {'id': c['id'], 'reason': c['reason'].format(home_region=ct_home_region)}
+                for c in LOG_ARCHIVE_CONTROLS
+            ]
+            disable_standards_controls(
+                client=member_client,
+                region=region,
+                account_id=account_id,
+                standard_prefix=STANDARD_PREFIX,
+                controls=log_controls,
+                standard_name=STANDARD_NAME,
+            )
+
+    # Disable GuardDuty-replaced controls in all regions
+    disable_standards_controls(
+        client=member_client,
+        region=region,
+        account_id=account_id,
+        standard_prefix=STANDARD_PREFIX,
+        controls=GUARDDUTY_REPLACEMENT_CONTROLS,
+        standard_name=STANDARD_NAME,
     )
-    sts_session=boto3.Session(
-        aws_access_key_id=response['Credentials']['AccessKeyId'],
-        aws_secret_access_key=response['Credentials']['SecretAccessKey'],
-        aws_session_token=response['Credentials']['SessionToken']
-    )
-    print(f"Assumed session for Account ID: {aws_account_id}.")
-    return sts_session
