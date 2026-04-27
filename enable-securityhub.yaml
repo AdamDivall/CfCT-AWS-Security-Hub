@@ -74,7 +74,7 @@ Resources:
       FunctionName: Lambda-Enable-Organization-Security-Hub
       Handler: index.lambda_handler
       Role: !GetAtt IAMRoleEnableOrganizationSecurityHub.Arn
-      Runtime: python3.9
+      Runtime: python3.13
       MemorySize: 256
       Timeout: 600
       Layers:
@@ -269,7 +269,7 @@ Resources:
       Handler: index.lambda_handler
       Description: "Invoked by a Step Function called EnableSecurityHubStateMachine and enables the Security Hub Standards as requested within the CloudFormation Parameters in all ACTIVE AWS Accounts within the Organization"
       Role: !GetAtt IAMRoleEnableSecurityHubStandards.Arn
-      Runtime: python3.9
+      Runtime: python3.13
       MemorySize: 128
       Timeout: 300
       Environment:
@@ -419,7 +419,7 @@ Resources:
       Handler: index.lambda_handler
       Description: "Invoked by a Step Function called EnableSecurityHubStateMachine and disables both Global Controls and Non-Applicable Controls for the AWS Foundational Best Practices Security Standard within Security Hub in all ACTIVE AWS Accounts within the Organization"
       Role: !GetAtt IAMRoleDisableGlobalSecurityHubControls.Arn
-      Runtime: python3.9
+      Runtime: python3.13
       MemorySize: 128
       Timeout: 300
   LambdaDisableSecurityHubControlsCISFoundations:
@@ -670,7 +670,7 @@ Resources:
       Handler: index.lambda_handler
       Description: "Invoked by a Step Function called EnableSecurityHubStateMachine and disables both Global Controls and Non-Applicable Controls for the CIS AWS Foundations Benchmark Security Standard within Security Hub in all ACTIVE AWS Accounts within the Organization"
       Role: !GetAtt IAMRoleDisableGlobalSecurityHubControls.Arn
-      Runtime: python3.9
+      Runtime: python3.13
       MemorySize: 128
       Timeout: 300
   LambdaDisableSecurityHubControlsPCIDSS:
@@ -764,7 +764,7 @@ Resources:
       Handler: index.lambda_handler
       Description: "Invoked by a Step Function called EnableSecurityHubStateMachine and disables both Global Controls and Non-Applicable Controls for the Payment Card Industry Data Security Standard within Security Hub in all ACTIVE AWS Accounts within the Organization"
       Role: !GetAtt IAMRoleDisableGlobalSecurityHubControls.Arn
-      Runtime: python3.9
+      Runtime: python3.13
       MemorySize: 128
       Timeout: 300
   IAMRoleDisableGlobalSecurityHubControls:
